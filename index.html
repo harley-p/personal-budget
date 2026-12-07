@@ -10,7 +10,9 @@
   <p>Registra los ingresos (inscripciones pagadas) y los gastos (docente, logística, materiales) de un curso de CETEMIN Training.</p>
   <p>Abre la consola del navegador (F12 → Console) para ver el resumen. Para empezar de nuevo, recarga la página.</p>
 
-  <!-- El script va al final del body: así el HTML ya existe cuando JS empieza a ejecutarse -->
+  <!-- Los scripts van al final del body. El orden importa:
+       functional-utils.js se carga primero para que sus funciones existan cuando app.js corre -->
+  <script src="functional-utils.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
