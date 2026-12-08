@@ -1,64 +1,61 @@
 // =========================================================
 // Pulso Training · Presupuesto del curso
-// Lab 06 (Code 201): app.js versión funcional
+// Lab 07 (Code 201): app.js con objetos y clases
 //
-// La CAPTURA sigue siendo imperativa (prompt, push, while):
-// la programación funcional no reemplaza a la imperativa, la complementa.
-// Todos los CÁLCULOS vienen de functional-utils.js
+// Ya no hay arrays paralelos ni variables globales sueltas:
+// todo el estado vive dentro de UN objeto Presupuesto.
 // =========================================================
 
 
-// Datos de prueba: con true carga los 4 movimientos de ejemplo y no pide prompts.
+// Datos de prueba: con true carga 4 movimientos de ejemplo y no pide prompts.
 // Para la entrega final debe quedar en false.
 const MODO_PRUEBA = false;
 
-// Límite de gastos del curso para validarPresupuesto (reto P3)
-const LIMITE_GASTOS = 2000;
+
+// ---------------------------------------------------------
+// Estado: una instancia de Presupuesto (encapsula sus movimientos)
+// ---------------------------------------------------------
+console.log("Presupuesto del curso · Pulso Training");
+
+const nombreCurso = MODO_PRUEBA
+  ? "Train the Trainer"
+  : (prompt("Nombre del curso:") || "").trim() || "Curso sin nombre";
+
+const presupuesto = new Presupuesto(nombreCurso);
 
 
 // ---------------------------------------------------------
-// Estado global: arrays paralelos (de C05)
-// ---------------------------------------------------------
-let nombres = [];
-let valores = [];
-
-
-// ---------------------------------------------------------
-// Captura imperativa (de C05)
+// Captura (P1.2 + P2.5): 1 solo push de un objeto Movimiento
 // ---------------------------------------------------------
 function registrarMovimiento() {
   const nombre = (prompt("Nombre del movimiento (ej.: Inscripción Minera Andina):") || "").trim();
   const tipo = (prompt("Tipo (ingreso / gasto):") || "").trim().toLowerCase();
-  const monto = parseFloat(prompt("Monto en soles:"));
+  const valor = parseFloat(prompt("Monto en soles:"));   // SIEMPRE positivo: el tipo dice qué es
 
-  if (!nombre || (tipo !== "ingreso" && tipo !== "gasto") || isNaN(monto) || monto <= 0) {
+  // `new` crea la instancia; la clase se encarga de validarla (esValido) al agregarla
+  const movimiento = new Movimiento(nombre, tipo, valor);
+
+  if (presupuesto.existeNombre(nombre)) {
+    alert(`Ya registraste "${nombre}". Usa otro nombre.`);
+    return;
+  }
+  if (!presupuesto.agregar(movimiento)) {
     alert("Datos inválidos. Intenta de nuevo.");
     return;
   }
 
-  // Ahora con una función pura (.find) en lugar del for de C05
-  if (nombreRepetido(nombres, nombre)) {
-    alert(`Ya registraste "${nombre}". Usa otro nombre.`);
-    return;
-  }
-
-  // Ternario: la forma corta del if/else de C05
-  const valor = tipo === "ingreso" ? monto : -monto;
-  nombres.push(nombre);
-  valores.push(valor);
-
-  console.log(`Movimiento registrado: ${nombre} (${formatearSoles(valor)})`);
+  console.log(`Movimiento registrado: ${movimiento.formatear()}`);
 }
 
 
 // ---------------------------------------------------------
 // Flujo de ejecución
 // ---------------------------------------------------------
-console.log("Presupuesto del curso · Pulso Training");
-
 if (MODO_PRUEBA) {
-  nombres = ["Inscripción Minera Andina", "Inscripción Constructora Sur", "Honorario docente", "Plataforma virtual"];
-  valores = [870, 870, -1500, -300];
+  presupuesto.agregar(new Movimiento("Inscripción Minera Andina", "ingreso", 1100));
+  presupuesto.agregar(new Movimiento("Inscripción Constructora Sur", "ingreso", 1100));
+  presupuesto.agregar(new Movimiento("Honorario docente", "gasto", 1500));
+  presupuesto.agregar(new Movimiento("Plataforma virtual", "gasto", 300));
 } else {
   let continuar = "si";
   while (quiereContinuar(continuar)) {
@@ -69,31 +66,49 @@ if (MODO_PRUEBA) {
 
 
 // ---------------------------------------------------------
-// Reporte funcional (C06): todo sale de functional-utils.js
+// Reporte
 // ---------------------------------------------------------
-imprimirReporte(nombres, valores);
-console.log(`Promedio de ingresos: S/ ${promedioIngresos(valores).toFixed(2)}`);
+imprimirReporte(presupuesto);
+console.log("resumen():", presupuesto.resumen());   // el entregable del lab
 
-// Retos
-console.log("Cantidad de gastos:", contarGastos(valores));
-console.log(`Promedio por movimiento: S/ ${promedioMovimiento(valores).toFixed(2)}`);
-const gastoGrande = buscarPrimerGastoMayor(valores, 1000);
-console.log("Primer gasto mayor a S/ 1000:", gastoGrande === undefined ? "ninguno" : formatearSoles(gastoGrande));
-console.log(
-  `Gastos dentro del límite de S/ ${LIMITE_GASTOS}:`,
-  validarPresupuesto(valores, LIMITE_GASTOS) ? "sí ✅" : "no ❌"
-);
+// Reto P1 · agrupar por tipo
+console.log("Agrupados por tipo:", agruparPorTipo(presupuesto.movimientos));
 
-// Logros
-console.log(`Mediana de los montos: S/ ${mediana(valores).toFixed(2)}`);
-console.log(`Desviación estándar: S/ ${desviacionEstandar(valores).toFixed(2)}`);
-console.log("Montos por categoría:", categorizarPorMonto(valores));
+// Reto P3 · los 2 gastos más grandes
+const mayores = presupuesto.topGastos(2).map(movimiento => movimiento.formatear());
+console.log("Top 2 gastos:", mayores.length > 0 ? mayores.join(" · ") : "ninguno");
+
+// Logro 1 · límite del 80 %
+console.log(presupuesto.verificarLimites());
+
+// Estadística (logros de C06, ahora sobre objetos)
+const movimientos = presupuesto.movimientos;
+console.log(`Promedio por movimiento: ${formatearSoles(promedioMovimiento(movimientos))}`);
+console.log(`Mediana: ${formatearSoles(mediana(movimientos))} · Desviación estándar: ${formatearSoles(desviacionEstandar(movimientos))}`);
+console.log("Montos por categoría:", categorizarPorMonto(movimientos));
 
 // Extra Pulso Training · Semáforo
-const cobertura = calcularCobertura(valores);
+const cobertura = presupuesto.cobertura();
 if (cobertura !== null) {
   console.log(`Cobertura de costos: ${cobertura.toFixed(1)} % → ${estadoSemaforo(cobertura)}`);
 }
 
-// Checkpoint 1: el array original NO cambió después de .map y .filter
-console.log("Valores originales (sin mutar):", valores);
+
+// ---------------------------------------------------------
+// Checkpoint 3 · Prueba del modelo con los datos del lab (3.2)
+// Usa una instancia SEPARADA: no toca el presupuesto del curso
+// ---------------------------------------------------------
+console.log("--- Prueba del Checkpoint 3 (datos del lab) ---");
+const miPresupuesto = new Presupuesto("Prueba del lab");
+miPresupuesto.agregar(new Movimiento("Salario", "ingreso", 3000));
+miPresupuesto.agregar(new Movimiento("Cena", "gasto", 45.50));
+miPresupuesto.agregar(new Movimiento("Freelance", "ingreso", 500));
+
+console.log(miPresupuesto.resumen());        // { cantidad: 3, ingresos: 3500, gastos: 45.5, saldo: 3454.5 }
+miPresupuesto.eliminar("Cena");
+console.log(miPresupuesto.saldo());          // 3500
+console.log(miPresupuesto.buscarPorNombre("free").datosMovimiento());
+
+// Reto P2 · antigüedad: un pago registrado hace 10 días
+const pagoAnterior = new Movimiento("Pago adelantado", "ingreso", 500, new Date(Date.now() - 10 * 24 * 60 * 60 * 1000));
+console.log(`"${pagoAnterior.nombre}" tiene ${pagoAnterior.antiguedadEnDias()} días de antigüedad`);

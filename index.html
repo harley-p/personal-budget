@@ -8,10 +8,11 @@
 <body>
   <h1>Gestor de Presupuesto del Curso</h1>
   <p>Registra los ingresos (inscripciones pagadas) y los gastos (docente, logística, materiales) de un curso de CETEMIN Training.</p>
-  <p>Abre la consola del navegador (F12 → Console) para ver el resumen. Para empezar de nuevo, recarga la página.</p>
+  <p>Escribe el nombre del curso y sus movimientos. Luego abre la consola del navegador (F12 → Console) para ver el resumen. Para empezar de nuevo, recarga la página.</p>
 
   <!-- Los scripts van al final del body. El orden importa:
-       functional-utils.js se carga primero para que sus funciones existan cuando app.js corre -->
+       primero las clases, luego las funciones que las usan y al final app.js -->
+  <script src="oop-objects.js"></script>
   <script src="functional-utils.js"></script>
   <script src="app.js"></script>
 </body>

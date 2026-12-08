@@ -1,136 +1,78 @@
 // =========================================================
 // Pulso Training · functional-utils.js
-// Lab 06 (Code 201): programación funcional + arrow functions
+// Lab 07: adaptado al modelo de objetos
 //
-// Aquí SOLO viven funciones. Nunca se declaran nombres ni valores:
-// cada función recibe los datos como parámetro y devuelve un resultado.
-// Todas son PURAS (misma entrada → misma salida, sin efectos),
-// salvo imprimirReporte, marcada como IMPURA porque usa console.log.
+// Las funciones de cálculo de C06 (obtenerIngresos, totalIngresos,
+// calcularSaldo, buscarPrimerGastoMayor...) ahora son MÉTODOS de la clase
+// Presupuesto en oop-objects.js. Aquí quedan las funciones puras que no
+// pertenecen a un presupuesto en particular, y el reporte (impuro).
+//
+// Ya no hay arrays paralelos: todas reciben un array de movimientos,
+// donde cada movimiento tiene { nombre, tipo, valor } y valor es positivo.
 // =========================================================
 
 
 // ---------------------------------------------------------
-// P1 · .filter() · .map() · .find()
+// Reto P1 · Agrupar por tipo con .reduce → { ingresos: [...], gastos: [...] }
 // ---------------------------------------------------------
+const agruparPorTipo = movimientos =>
+  movimientos.reduce((grupos, movimiento) => {
+    if (movimiento.tipo === "ingreso") {
+      grupos.ingresos.push(movimiento);
+    } else {
+      grupos.gastos.push(movimiento);
+    }
+    return grupos;
+  }, { ingresos: [], gastos: [] });   // objeto inicial nuevo en cada llamada: no muta nada externo
 
-// Solo los ingresos (positivos) → nuevo array, el original no cambia
-const obtenerIngresos = valores => valores.filter(valor => valor > 0);
-
-// Solo los gastos (negativos)
-const obtenerGastos = valores => valores.filter(valor => valor < 0);
-
-// Montos sin signo: [870, -1500] → [870, 1500]
-const montosAbsolutos = valores => valores.map(valor => Math.abs(valor));
-
-// Primer gasto mayor a un monto (devuelve el valor, o undefined si no hay)
-const buscarPrimerGastoMayor = (valores, monto) =>
-  valores.find(valor => valor < -monto);
-
-// Reto P1 · ¿Cuántos gastos hay? filter + length
-const contarGastos = valores => obtenerGastos(valores).length;
+// montosAbsolutos de C06 queda OBSOLETA: valor ya es positivo, basta con .map(m => m.valor)
+const obtenerMontos = movimientos => movimientos.map(movimiento => movimiento.valor);
 
 
 // ---------------------------------------------------------
-// P2 · .reduce()
+// Logros de C06, adaptados a objetos
 // ---------------------------------------------------------
-
-// Reemplaza el for de C05: suma todo con su signo
-const calcularSaldo = valores =>
-  valores.reduce((acumulador, valor) => acumulador + valor, 0);
-
-// Composición: filtrar primero y luego sumar
-const totalIngresos = valores =>
-  obtenerIngresos(valores).reduce((acumulador, valor) => acumulador + valor, 0);
-
-const totalGastos = valores =>
-  obtenerGastos(valores).reduce((acumulador, valor) => acumulador + valor, 0);
-
-// Reto P2 · Promedio de los montos sin signo
-const promedioMovimiento = valores => {
-  if (valores.length === 0) return 0;
-  return montosAbsolutos(valores).reduce((acumulador, valor) => acumulador + valor, 0) / valores.length;
+const promedioMovimiento = movimientos => {
+  if (movimientos.length === 0) return 0;
+  return obtenerMontos(movimientos).reduce((acumulador, valor) => acumulador + valor, 0) / movimientos.length;
 };
 
-// Retorna: [cantidad, totalIngresos, totalGastos, saldo]
-const generarValoresReporte = valores => [
-  valores.length,
-  totalIngresos(valores),
-  totalGastos(valores),
-  calcularSaldo(valores)
-];
-
-
-// ---------------------------------------------------------
-// P3 · Composición + DRY
-// ---------------------------------------------------------
-
-// DRY: reusa totalIngresos en vez de escribir otro .reduce
-const promedioIngresos = valores => {
-  const ingresos = obtenerIngresos(valores);
-  if (ingresos.length === 0) return 0;
-  return totalIngresos(valores) / ingresos.length;
-};
-
-// Reto P3 · true si los gastos NO superan el límite del presupuesto
-const validarPresupuesto = (valores, limite) =>
-  Math.abs(totalGastos(valores)) <= limite;
-
-
-// ---------------------------------------------------------
-// Logro 1 · Estadística (sobre los montos sin signo)
-// ---------------------------------------------------------
-
-// Mediana: el valor del medio cuando los montos están ordenados.
-// .slice() hace una COPIA: .sort() modifica el array, y una función pura no puede mutar el original.
-const mediana = valores => {
-  if (valores.length === 0) return 0;
-  const ordenados = montosAbsolutos(valores).slice().sort((valorA, valorB) => valorA - valorB);
+const mediana = movimientos => {
+  if (movimientos.length === 0) return 0;
+  const ordenados = obtenerMontos(movimientos).sort((valorA, valorB) => valorA - valorB);  // map ya creó una copia
   const medio = Math.floor(ordenados.length / 2);
   if (ordenados.length % 2 === 0) {
-    return (ordenados[medio - 1] + ordenados[medio]) / 2;   // cantidad par: promedio de los 2 del medio
+    return (ordenados[medio - 1] + ordenados[medio]) / 2;
   }
   return ordenados[medio];
 };
 
-// Desviación estándar: cuánto se alejan los montos de su promedio
-const desviacionEstandar = valores => {
-  if (valores.length === 0) return 0;
-  const promedio = promedioMovimiento(valores);
-  const sumaCuadrados = montosAbsolutos(valores)
-    .map(monto => (monto - promedio) ** 2)
+const desviacionEstandar = movimientos => {
+  if (movimientos.length === 0) return 0;
+  const promedio = promedioMovimiento(movimientos);
+  const sumaCuadrados = obtenerMontos(movimientos)
+    .map(valor => (valor - promedio) ** 2)
     .reduce((acumulador, valor) => acumulador + valor, 0);
-  return Math.sqrt(sumaCuadrados / valores.length);
+  return Math.sqrt(sumaCuadrados / movimientos.length);
 };
 
-
-// ---------------------------------------------------------
-// Logro 2 · Categorización con reduce
-// Montos de un curso: bajo < S/ 500 · medio S/ 500–1,999 · alto ≥ S/ 2,000
-// ---------------------------------------------------------
-const categorizarPorMonto = valores =>
-  valores.reduce((categorias, valor) => {
-    const monto = Math.abs(valor);
-    if (monto < 500) {
-      categorias.bajo.push(valor);
-    } else if (monto < 2000) {
-      categorias.medio.push(valor);
+// bajo < S/ 500 · medio S/ 500–1,999 · alto ≥ S/ 2,000 (guarda los nombres)
+const categorizarPorMonto = movimientos =>
+  movimientos.reduce((categorias, movimiento) => {
+    if (movimiento.valor < 500) {
+      categorias.bajo.push(movimiento.nombre);
+    } else if (movimiento.valor < 2000) {
+      categorias.medio.push(movimiento.nombre);
     } else {
-      categorias.alto.push(valor);
+      categorias.alto.push(movimiento.nombre);
     }
     return categorias;
-  }, { bajo: [], medio: [], alto: [] });   // el objeto inicial se crea en cada llamada: no se muta nada externo
+  }, { bajo: [], medio: [], alto: [] });
 
 
 // ---------------------------------------------------------
-// Extra Pulso Training · Semáforo de cobertura de costos
+// Ayudantes puros
 // ---------------------------------------------------------
-
-// Cobertura = ingresos / costos × 100. Si no hay costos, devuelve null.
-const calcularCobertura = valores => {
-  const costos = Math.abs(totalGastos(valores));
-  if (costos === 0) return null;
-  return (totalIngresos(valores) / costos) * 100;
-};
 
 // Reglas del Semáforo: verde ≥ 100 %, ámbar 70–99 %, rojo < 70 %
 const estadoSemaforo = cobertura => {
@@ -139,17 +81,9 @@ const estadoSemaforo = cobertura => {
   return "🔴 ROJO: el curso está lejos de cubrir sus costos";
 };
 
-
-// ---------------------------------------------------------
-// Ayudantes puros para la captura (usados en app.js)
-// ---------------------------------------------------------
-
-// 870 → "+S/ 870.00" · -1500 → "-S/ 1500.00" · 0 → "S/ 0.00"
-const formatearSoles = valor => {
-  if (valor > 0) return `+S/ ${valor.toFixed(2)}`;
-  if (valor < 0) return `-S/ ${Math.abs(valor).toFixed(2)}`;
-  return "S/ 0.00";
-};
+// 1740 → "S/ 1740.00" · -60 → "-S/ 60.00"
+const formatearSoles = valor =>
+  valor < 0 ? `-S/ ${Math.abs(valor).toFixed(2)}` : `S/ ${valor.toFixed(2)}`;
 
 // Acepta "si", "sí", "SI", "Sí" (con espacios). null (Cancelar) → false
 const quiereContinuar = respuesta => {
@@ -157,26 +91,22 @@ const quiereContinuar = respuesta => {
   return texto === "si" || texto === "sí";
 };
 
-// Logro 2 de C05 con .find: true si el nombre ya existe (sin importar mayúsculas)
-const nombreRepetido = (nombres, nombre) =>
-  nombres.find(existente => existente.toLowerCase() === nombre.toLowerCase()) !== undefined;
-
 
 // ---------------------------------------------------------
-// IMPURA (efecto: console.log) · separa el cálculo (puro) del output
+// IMPURA (console.log) · Antes: imprimirReporte(nombres, valores)
+// Ahora recibe el presupuesto: cada movimiento trae su nombre y su tipo,
+// y los totales salen de resumen() con nombres en vez de posiciones
 // ---------------------------------------------------------
-const imprimirReporte = (nombres, valores) => {
-  console.log("--- Resumen Final ---");
+const imprimirReporte = presupuesto => {
+  console.log(`--- Resumen Final · ${presupuesto.curso} ---`);
 
-  // forEach: solo efecto, no retorna nada. El índice cruza nombres con valores (arrays paralelos)
-  valores.forEach((valor, indice) => {
-    const tipo = valor > 0 ? "ingreso" : "gasto";
-    console.log(`  ${indice + 1}. ${nombres[indice]} (${tipo}): S/ ${Math.abs(valor).toFixed(2)}`);
+  presupuesto.movimientos.forEach((movimiento, indice) => {
+    console.log(`  ${indice + 1}. ${movimiento.datosMovimiento()}`);
   });
 
-  const reporte = generarValoresReporte(valores);
-  console.log("Total movimientos:", reporte[0]);
-  console.log(`Total ingresos: S/ ${reporte[1].toFixed(2)}`);
-  console.log(`Total gastos: S/ ${Math.abs(reporte[2]).toFixed(2)}`);
-  console.log(`Saldo: S/ ${reporte[3].toFixed(2)}`);
+  const resumen = presupuesto.resumen();
+  console.log("Total movimientos:", resumen.cantidad);
+  console.log(`Total ingresos: ${formatearSoles(resumen.ingresos)}`);
+  console.log(`Total gastos: ${formatearSoles(resumen.gastos)}`);   // ya es positivo: sin Math.abs
+  console.log(`Saldo: ${formatearSoles(resumen.saldo)}`);
 };
