@@ -48,6 +48,15 @@
           <p class="text-xs font-semibold uppercase tracking-wide">Semáforo</p>
           <p id="semaforo-texto" class="font-semibold">Sin gastos registrados</p>
         </div>
+
+        <!-- HU-02 · Punto de equilibrio: inscripciones que faltan para cubrir los costos -->
+        <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <label for="precio" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Precio por inscripción (S/)</label>
+          <input id="precio" type="number" min="1" step="0.01" value="1100"
+            class="mt-1 w-full p-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+          <!-- aria-live="polite": el lector de pantalla anuncia el cambio sin interrumpir -->
+          <p id="equilibrio" aria-live="polite" class="mt-2 font-semibold text-gray-800 dark:text-gray-100"></p>
+        </div>
       </div>
 
       <!-- ========== TARJETA FORMULARIO ========== -->

@@ -100,6 +100,26 @@ function pintarSemaforo() {
 
 
 // ---------------------------------------------------------
+// HU-02 · Punto de equilibrio en inscripciones
+// ---------------------------------------------------------
+function pintarEquilibrio() {
+  const precio = parseFloat(document.getElementById("precio").value);
+  const faltan = presupuesto.inscripcionesFaltantes(precio);   // método nuevo de Presupuesto
+  const texto = document.getElementById("equilibrio");
+
+  if (faltan === null) {
+    texto.textContent = "Ingresa un precio mayor a 0 para calcular el punto de equilibrio.";
+  } else if (faltan === 0) {
+    texto.textContent = "✅ Con las inscripciones actuales, el curso ya cubre sus costos.";
+  } else {
+    // Ternario para el singular / plural: "Falta 1 inscripción" · "Faltan 2 inscripciones"
+    const frase = faltan === 1 ? "Falta 1 inscripción" : `Faltan ${faltan} inscripciones`;
+    texto.textContent = `${frase} de ${formatearSoles(precio)} para cubrir los costos.`;
+  }
+}
+
+
+// ---------------------------------------------------------
 // render(): pinta la UI desde el estado. La UI es un reflejo del Presupuesto
 // ---------------------------------------------------------
 function render() {
@@ -121,6 +141,9 @@ function render() {
 
   // 4. Semáforo
   pintarSemaforo();
+
+  // 5. HU-02 · Punto de equilibrio
+  pintarEquilibrio();
 }
 
 
@@ -172,6 +195,10 @@ lista.addEventListener("click", function (e) {
   render();
   form.querySelector("#nombre").focus();     // el foco vuelve al formulario
 });
+
+
+// HU-02 · al cambiar el precio, se recalcula en vivo (evento "input": cada tecla)
+document.getElementById("precio").addEventListener("input", pintarEquilibrio);
 
 
 render();   // pinta los ejemplos al cargar
