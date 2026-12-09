@@ -14,6 +14,42 @@ Módulo 2 de Code 201 (EnterTechSchool).
 2. En **Agregar movimiento**, escribe el nombre, elige tipo (ingreso / gasto) y categoría, e ingresa el monto en soles.
 3. Al presionar **Agregar**, el movimiento aparece en la lista con su color, y se actualizan al instante el saldo, los ingresos, los gastos y el **Semáforo**.
 
+## Proyecto del Módulo 2 · Historias de usuario
+
+**HU-01 · Eliminar un movimiento** · rama `feature/hu-01-eliminar-movimiento`
+Como coordinador del curso, quiero eliminar un movimiento registrado por error, para que el saldo y el Semáforo reflejen solo datos reales.
+- Cada movimiento de la lista tiene un botón ✕ que, tras confirmar, lo elimina con `presupuesto.eliminar()` (método de C07).
+- Al eliminar, se actualizan al instante la lista, el saldo, los ingresos, los gastos y el Semáforo; si se cancela, no cambia nada.
+- Accesibilidad: el botón es un `<button>` con `aria-label="Eliminar [nombre]"`, se usa con teclado y tiene anillo de foco rojo.
+
+**HU-02 · Punto de equilibrio en inscripciones** · rama `feature/hu-02-punto-equilibrio`
+Como jefatura de CETEMIN Training, quiero saber cuántas inscripciones faltan para cubrir los costos del curso, para decidir a tiempo si se dicta o se reprograma.
+- En la tarjeta resumen hay un campo "Precio por inscripción (S/)" (1100 por defecto) y el texto "Faltan N inscripciones de S/ X para cubrir los costos".
+- El cálculo es `Math.ceil((gastos − ingresos) / precio)`: se redondea hacia arriba porque no existen medias inscripciones. Si ya se cubren los costos, muestra ✅; si el precio no es válido, pide corregirlo.
+- Se recalcula al escribir el precio y en cada `render()` (al agregar o eliminar). El texto usa `aria-live="polite"` para que el lector de pantalla anuncie el cambio.
+- La lógica vive en un método nuevo de la clase: `presupuesto.inscripcionesFaltantes(precio)`.
+
+## Decisiones técnicas clave
+
+1. **Cada paradigma donde mejor encaja.** La captura del formulario es imperativa (evento → validar → agregar), los cálculos usan métodos funcionales (`.filter`, `.reduce`, `.map`) sin mutar datos, y el estado vive encapsulado en objetos (`class Presupuesto`).
+2. **Un array de objetos en lugar de arrays paralelos.** En C05 y C06, `nombres[i]` y `valores[i]` podían desincronizarse sin error visible. `Movimiento { nombre, tipo, valor }` hace imposible ese problema, y el tipo explícito reemplaza el truco del signo.
+3. **La lógica vive en las clases, la interfaz solo la usa.** `app.js` no calcula nada: llama a `agregar()`, `eliminar()`, `resumen()`, `cobertura()` e `inscripcionesFaltantes()`. Para agregar la interfaz no se reescribió ni una línea del modelo de C07.
+4. **`render()` pinta todo desde el estado.** Nunca se modifica la lista a mano: se cambia el `Presupuesto` y se vuelve a pintar. Así la pantalla siempre coincide con los datos.
+5. **Tailwind mobile-first y utility-first.** Las clases sin prefijo son el diseño del celular; `md:` agrega las 2 columnas en pantallas grandes. Los colores tienen significado: verde = ingreso, rojo = gasto, y el Semáforo usa verde/ámbar/rojo.
+6. **Validación en el modelo.** `agregar()` usa `esValido()` y rechaza nombres repetidos; devuelve `true`/`false` para que la interfaz muestre el mensaje adecuado.
+
+## Arquitectura
+
+```
+index.html (Tailwind) ──► app.js ──► class Presupuesto ──► [ Movimiento, Movimiento, ... ]
+   formulario, lista        │         agregar · eliminar        nombre · tipo · valor · fecha
+   resumen, Semáforo        │         resumen · cobertura        esIngreso() · esValido()
+                            │         inscripcionesFaltantes
+                            └──► functional-utils.js (formatearSoles, estadoSemaforo)
+
+Flujo: evento (submit / clic ✕ / input precio) → cambia el Presupuesto → render() → pantalla actualizada
+```
+
 ## Estructura
 
 ```
@@ -33,6 +69,7 @@ personal-budget/
 | **06** | Funcional | `.map`, `.filter`, `.find`, `.reduce` y funciones puras en lugar de `for` |
 | **07** | POO | `class Movimiento` + `class Presupuesto`: datos y métodos encapsulados |
 | **08** | Tailwind + DOM | Interfaz visual responsiva; el formulario crea instancias de `Movimiento` y `render()` actualiza la pantalla |
+| **Proyecto M2** | Historias de usuario | HU-01 eliminar movimiento y HU-02 punto de equilibrio, cada una en su rama con Pull Request |
 
 ## Lab 08 · Interfaz con Tailwind, construida por capas
 
@@ -78,3 +115,4 @@ personal-budget/
 | `topGastos(n)` | Los `n` gastos más grandes (reto P3) |
 | `verificarLimites()` | Avisa si los gastos superan el 80 % de los ingresos (logro 1) |
 | `cobertura()` | Ingresos ÷ gastos × 100, la base del Semáforo de Pulso Training |
+| `inscripcionesFaltantes(precio)` | Inscripciones que faltan para cubrir los costos, redondeado hacia arriba (HU-02) |

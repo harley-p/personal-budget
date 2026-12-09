@@ -161,6 +161,16 @@ class Presupuesto {
     return `✅ Los gastos son el ${porcentaje.toFixed(1)} % de los ingresos (dentro del 80 %).`;
   }
 
+  // HU-02 · ¿Cuántas inscripciones faltan para cubrir los costos?
+  // faltante = gastos - ingresos; se divide entre el precio y se redondea HACIA ARRIBA
+  // (no existen medias inscripciones). Devuelve null si el precio no es válido.
+  inscripcionesFaltantes(precio) {
+    if (isNaN(precio) || precio <= 0) return null;
+    const faltante = this.totalGastos() - this.totalIngresos();
+    if (faltante <= 0) return 0;   // ya se cubren los costos
+    return Math.ceil(faltante / precio);
+  }
+
   // Extra Pulso Training · Cobertura de costos = ingresos / gastos × 100 (null si no hay gastos)
   cobertura() {
     const gastos = this.totalGastos();
