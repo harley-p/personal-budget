@@ -31,7 +31,8 @@ presupuesto.agregar(crearMovimiento("Honorario docente", "gasto", 1500, "docente
 // ---------------------------------------------------------
 // Construye el <li> de un movimiento (mismo estilo que P3)
 // ---------------------------------------------------------
-function liHTML(movimiento) {
+// map entrega (movimiento, indice): el índice se guarda en el botón para saber cuál eliminar
+function liHTML(movimiento, indice) {
   // 1. ¿Es ingreso? Lo responde el método de la clase
   const ingreso = movimiento.esIngreso();
 
@@ -59,7 +60,12 @@ function liHTML(movimiento) {
               <span class="text-xs text-gray-500 dark:text-gray-400">(${movimiento.tipo})</span>
               ${badge}
             </span>
-            <span class="font-semibold whitespace-nowrap ${texto}">${signo}S/ ${movimiento.valor.toFixed(2)}</span>
+            <span class="flex items-center gap-3">
+              <span class="font-semibold whitespace-nowrap ${texto}">${signo}S/ ${movimiento.valor.toFixed(2)}</span>
+              <!-- HU-01 · botón eliminar: data-indice dice qué movimiento es; aria-label lo describe para el lector de pantalla -->
+              <button type="button" data-indice="${indice}" aria-label="Eliminar ${movimiento.nombre}" title="Eliminar"
+                class="w-8 h-8 rounded-full text-gray-500 transition hover:bg-red-100 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 dark:text-gray-400 dark:hover:bg-red-900/50 dark:hover:text-red-200">✕</button>
+            </span>
           </li>`;
 }
 
@@ -145,6 +151,26 @@ form.addEventListener("submit", function (e) {
   render();
   e.target.reset();                              // limpiar el formulario
   document.getElementById("nombre").focus();     // listo para el siguiente movimiento
+});
+
+
+// ---------------------------------------------------------
+// HU-01 · Eliminar un movimiento
+// ⏩ Adelanto (C14): DELEGACIÓN DE EVENTOS. Un solo listener en la <ul>
+// atiende los clics de todos los botones, incluso de los que render() crea después.
+// ---------------------------------------------------------
+lista.addEventListener("click", function (e) {
+  // closest busca hacia arriba el elemento con data-indice (por si el clic cae dentro del botón)
+  const boton = e.target.closest("[data-indice]");
+  if (!boton) return;   // el clic no fue en un botón eliminar
+
+  const movimiento = presupuesto.movimientos[Number(boton.dataset.indice)];
+  // confirm: pedir confirmación porque eliminar no se puede deshacer
+  if (!confirm(`¿Eliminar "${movimiento.nombre}"?`)) return;
+
+  presupuesto.eliminar(movimiento.nombre);   // método de C07: filter por nombre
+  render();
+  form.querySelector("#nombre").focus();     // el foco vuelve al formulario
 });
 
 
