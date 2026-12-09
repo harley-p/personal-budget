@@ -1,114 +1,151 @@
 // =========================================================
 // Pulso Training · Presupuesto del curso
-// Lab 07 (Code 201): app.js con objetos y clases
+// Lab 08 (Code 201): el Gestor cobra vida
 //
-// Ya no hay arrays paralelos ni variables globales sueltas:
-// todo el estado vive dentro de UN objeto Presupuesto.
+// El JavaScript es solo el "cable" entre el formulario y el modelo de C07:
+// evento → actualizar el estado (Presupuesto) → render() → limpiar el formulario
 // =========================================================
 
+// Elementos de la página que el JS lee o escribe
+const form = document.getElementById("form-mov");
+const lista = document.getElementById("lista");
+const mensaje = document.getElementById("mensaje");
 
-// Datos de prueba: con true carga 4 movimientos de ejemplo y no pide prompts.
-// Para la entrega final debe quedar en false.
-const MODO_PRUEBA = false;
+// Estado: un Presupuesto de C07, con el nombre del curso
+const presupuesto = new Presupuesto("Train the Trainer");
 
-
-// ---------------------------------------------------------
-// Estado: una instancia de Presupuesto (encapsula sus movimientos)
-// ---------------------------------------------------------
-console.log("Presupuesto del curso · Pulso Training");
-
-const nombreCurso = MODO_PRUEBA
-  ? "Train the Trainer"
-  : (prompt("Nombre del curso:") || "").trim() || "Curso sin nombre";
-
-const presupuesto = new Presupuesto(nombreCurso);
-
-
-// ---------------------------------------------------------
-// Captura (P1.2 + P2.5): 1 solo push de un objeto Movimiento
-// ---------------------------------------------------------
-function registrarMovimiento() {
-  const nombre = (prompt("Nombre del movimiento (ej.: Inscripción Minera Andina):") || "").trim();
-  const tipo = (prompt("Tipo (ingreso / gasto):") || "").trim().toLowerCase();
-  const valor = parseFloat(prompt("Monto en soles:"));   // SIEMPRE positivo: el tipo dice qué es
-
-  // `new` crea la instancia; la clase se encarga de validarla (esValido) al agregarla
+// Crea un Movimiento con su categoría.
+// categoria es una propiedad NUEVA que se agrega al objeto (C07 · P0.2)
+function crearMovimiento(nombre, tipo, valor, categoria) {
   const movimiento = new Movimiento(nombre, tipo, valor);
+  movimiento.categoria = categoria;
+  return movimiento;
+}
 
+// Movimientos de ejemplo (antes estaban escritos a mano en el HTML)
+presupuesto.agregar(crearMovimiento("Inscripción Minera Andina", "ingreso", 1100, "inscripción"));
+presupuesto.agregar(crearMovimiento("Inscripción Constructora Sur", "ingreso", 1100, "inscripción"));
+presupuesto.agregar(crearMovimiento("Honorario docente", "gasto", 1500, "docente"));
+
+
+// ---------------------------------------------------------
+// Construye el <li> de un movimiento (mismo estilo que P3)
+// ---------------------------------------------------------
+function liHTML(movimiento) {
+  // 1. ¿Es ingreso? Lo responde el método de la clase
+  const ingreso = movimiento.esIngreso();
+
+  // 2. Colores semánticos: verde = ingreso, rojo = gasto
+  let caja;
+  let texto;
+  let signo;
+  if (ingreso) {
+    caja = "bg-green-50 border-green-500 dark:bg-green-900/30";
+    texto = "text-green-700 dark:text-green-300";
+    signo = "+";
+  } else {
+    caja = "bg-red-50 border-red-500 dark:bg-red-900/30";
+    texto = "text-red-700 dark:text-red-300";
+    signo = "-";
+  }
+
+  // 3. Logro 3 · badge de categoría
+  const badge = `<span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full dark:bg-gray-700 dark:text-gray-300">${movimiento.categoria}</span>`;
+
+  // 4. La plantilla HTML con los valores ya definidos
+  return `<li class="flex items-center justify-between gap-3 p-3 border-l-4 rounded ${caja}">
+            <span class="text-gray-800 dark:text-gray-100">
+              <span class="font-medium">${movimiento.nombre}</span>
+              <span class="text-xs text-gray-500 dark:text-gray-400">(${movimiento.tipo})</span>
+              ${badge}
+            </span>
+            <span class="font-semibold whitespace-nowrap ${texto}">${signo}S/ ${movimiento.valor.toFixed(2)}</span>
+          </li>`;
+}
+
+
+// ---------------------------------------------------------
+// Semáforo: color y texto según la cobertura de costos
+// ---------------------------------------------------------
+function pintarSemaforo() {
+  const caja = document.getElementById("semaforo");
+  const textoSemaforo = document.getElementById("semaforo-texto");
+  const cobertura = presupuesto.cobertura();   // método de C07 (null si no hay gastos)
+
+  let colores;
+  if (cobertura === null) {
+    colores = "bg-gray-100 border-gray-400 text-gray-700 dark:bg-gray-700 dark:text-gray-200";
+    textoSemaforo.textContent = "Sin gastos registrados";
+  } else {
+    if (cobertura >= 100) {
+      colores = "bg-green-50 border-green-500 text-green-800 dark:bg-green-900/40 dark:text-green-200";
+    } else if (cobertura >= 70) {
+      colores = "bg-amber-50 border-amber-500 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200";
+    } else {
+      colores = "bg-red-50 border-red-500 text-red-800 dark:bg-red-900/40 dark:text-red-200";
+    }
+    // estadoSemaforo viene de functional-utils.js (C06): reusamos, no repetimos
+    textoSemaforo.textContent = `${cobertura.toFixed(1)} % de cobertura · ${estadoSemaforo(cobertura)}`;
+  }
+
+  // className reemplaza TODAS las clases: se escriben las fijas + las del color
+  caja.className = `mt-4 p-3 rounded-lg border-l-4 transition hover:scale-105 ${colores}`;
+}
+
+
+// ---------------------------------------------------------
+// render(): pinta la UI desde el estado. La UI es un reflejo del Presupuesto
+// ---------------------------------------------------------
+function render() {
+  // 1. Encabezado: nombre del curso
+  document.getElementById("curso").textContent = presupuesto.curso;
+
+  // 2. Lista: cada movimiento → <li> con map, y join("") los une en un solo texto
+  if (presupuesto.movimientos.length === 0) {
+    lista.innerHTML = `<li class="text-gray-500 dark:text-gray-400">Todavía no hay movimientos.</li>`;
+  } else {
+    lista.innerHTML = presupuesto.movimientos.map(liHTML).join("");
+  }
+
+  // 3. Saldo y Reto P5: ingresos y gastos también se actualizan
+  const resumen = presupuesto.resumen();
+  document.getElementById("saldo").textContent = formatearSoles(resumen.saldo);
+  document.getElementById("total-ingresos").textContent = formatearSoles(resumen.ingresos);
+  document.getElementById("total-gastos").textContent = formatearSoles(resumen.gastos);
+
+  // 4. Semáforo
+  pintarSemaforo();
+}
+
+
+// ---------------------------------------------------------
+// Al enviar el formulario: crea el movimiento, lo agrega y vuelve a pintar
+// ---------------------------------------------------------
+form.addEventListener("submit", function (e) {
+  e.preventDefault();   // no recargar la página
+
+  const nombre = document.getElementById("nombre").value.trim();
+  const tipo = document.getElementById("tipo").value;
+  const valor = parseFloat(document.getElementById("monto").value);
+  const categoria = document.getElementById("categoria").value;
+
+  const movimiento = crearMovimiento(nombre, tipo, valor, categoria);
+
+  // agregar() de C07 devuelve false si el movimiento no es válido o el nombre ya existe
   if (presupuesto.existeNombre(nombre)) {
-    alert(`Ya registraste "${nombre}". Usa otro nombre.`);
+    mensaje.textContent = `Ya registraste "${nombre}". Usa otro nombre.`;
     return;
   }
   if (!presupuesto.agregar(movimiento)) {
-    alert("Datos inválidos. Intenta de nuevo.");
+    mensaje.textContent = "Revisa los datos: el nombre no puede estar vacío y el monto debe ser mayor a 0.";
     return;
   }
 
-  console.log(`Movimiento registrado: ${movimiento.formatear()}`);
-}
+  mensaje.textContent = "";
+  render();
+  e.target.reset();                              // limpiar el formulario
+  document.getElementById("nombre").focus();     // listo para el siguiente movimiento
+});
 
 
-// ---------------------------------------------------------
-// Flujo de ejecución
-// ---------------------------------------------------------
-if (MODO_PRUEBA) {
-  presupuesto.agregar(new Movimiento("Inscripción Minera Andina", "ingreso", 1100));
-  presupuesto.agregar(new Movimiento("Inscripción Constructora Sur", "ingreso", 1100));
-  presupuesto.agregar(new Movimiento("Honorario docente", "gasto", 1500));
-  presupuesto.agregar(new Movimiento("Plataforma virtual", "gasto", 300));
-} else {
-  let continuar = "si";
-  while (quiereContinuar(continuar)) {
-    registrarMovimiento();
-    continuar = prompt("¿Registrar otro movimiento? (si/no):");
-  }
-}
-
-
-// ---------------------------------------------------------
-// Reporte
-// ---------------------------------------------------------
-imprimirReporte(presupuesto);
-console.log("resumen():", presupuesto.resumen());   // el entregable del lab
-
-// Reto P1 · agrupar por tipo
-console.log("Agrupados por tipo:", agruparPorTipo(presupuesto.movimientos));
-
-// Reto P3 · los 2 gastos más grandes
-const mayores = presupuesto.topGastos(2).map(movimiento => movimiento.formatear());
-console.log("Top 2 gastos:", mayores.length > 0 ? mayores.join(" · ") : "ninguno");
-
-// Logro 1 · límite del 80 %
-console.log(presupuesto.verificarLimites());
-
-// Estadística (logros de C06, ahora sobre objetos)
-const movimientos = presupuesto.movimientos;
-console.log(`Promedio por movimiento: ${formatearSoles(promedioMovimiento(movimientos))}`);
-console.log(`Mediana: ${formatearSoles(mediana(movimientos))} · Desviación estándar: ${formatearSoles(desviacionEstandar(movimientos))}`);
-console.log("Montos por categoría:", categorizarPorMonto(movimientos));
-
-// Extra Pulso Training · Semáforo
-const cobertura = presupuesto.cobertura();
-if (cobertura !== null) {
-  console.log(`Cobertura de costos: ${cobertura.toFixed(1)} % → ${estadoSemaforo(cobertura)}`);
-}
-
-
-// ---------------------------------------------------------
-// Checkpoint 3 · Prueba del modelo con los datos del lab (3.2)
-// Usa una instancia SEPARADA: no toca el presupuesto del curso
-// ---------------------------------------------------------
-console.log("--- Prueba del Checkpoint 3 (datos del lab) ---");
-const miPresupuesto = new Presupuesto("Prueba del lab");
-miPresupuesto.agregar(new Movimiento("Salario", "ingreso", 3000));
-miPresupuesto.agregar(new Movimiento("Cena", "gasto", 45.50));
-miPresupuesto.agregar(new Movimiento("Freelance", "ingreso", 500));
-
-console.log(miPresupuesto.resumen());        // { cantidad: 3, ingresos: 3500, gastos: 45.5, saldo: 3454.5 }
-miPresupuesto.eliminar("Cena");
-console.log(miPresupuesto.saldo());          // 3500
-console.log(miPresupuesto.buscarPorNombre("free").datosMovimiento());
-
-// Reto P2 · antigüedad: un pago registrado hace 10 días
-const pagoAnterior = new Movimiento("Pago adelantado", "ingreso", 500, new Date(Date.now() - 10 * 24 * 60 * 60 * 1000));
-console.log(`"${pagoAnterior.nombre}" tiene ${pagoAnterior.antiguedadEnDias()} días de antigüedad`);
+render();   // pinta los ejemplos al cargar

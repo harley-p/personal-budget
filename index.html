@@ -4,14 +4,106 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Presupuesto del curso · Pulso Training</title>
+  <!-- P0 · Tailwind por Play CDN: un solo script, sin npm ni compilar -->
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <h1>Gestor de Presupuesto del Curso</h1>
-  <p>Registra los ingresos (inscripciones pagadas) y los gastos (docente, logística, materiales) de un curso de CETEMIN Training.</p>
-  <p>Escribe el nombre del curso y sus movimientos. Luego abre la consola del navegador (F12 → Console) para ver el resumen. Para empezar de nuevo, recarga la página.</p>
 
-  <!-- Los scripts van al final del body. El orden importa:
-       primero las clases, luego las funciones que las usan y al final app.js -->
+<!-- Clases agrupadas por capas:  P1 layout · P2 caja · P3 estética · P4 modificadores
+     Logro 1 · dark: se activa solo si el sistema operativo está en modo oscuro -->
+<body class="min-h-screen bg-gray-50 dark:bg-gray-900">
+  <main class="max-w-4xl mx-auto px-4 py-8">
+
+    <!-- ========== ENCABEZADO ========== -->
+    <header class="mb-6">
+      <p class="text-sm font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">Pulso Training · CETEMIN Training</p>
+      <h1 class="text-3xl font-bold text-blue-950 dark:text-white">Presupuesto del curso</h1>
+      <!-- El JS escribe aquí el nombre del curso (presupuesto.curso) -->
+      <p id="curso" class="text-gray-500 dark:text-gray-400">Curso</p>
+    </header>
+
+    <!-- P1 grid · P4 responsive: 1 columna en móvil, 2 desde tablet (md) -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- ========== TARJETA RESUMEN ========== -->
+      <div class="p-6 bg-white rounded-xl shadow dark:bg-gray-800">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Saldo del curso</h2>
+        <p id="saldo" class="mt-1 text-4xl font-bold text-gray-800 dark:text-white">S/ 0.00</p>
+
+        <!-- P1 flex: ingresos y gastos lado a lado · Logro 2: crecen al pasar el mouse -->
+        <div class="flex gap-4 mt-4">
+          <div class="flex-1 p-3 bg-green-50 rounded-lg transition hover:scale-105 dark:bg-green-900/40">
+            <p class="text-xs text-green-700 dark:text-green-300">Ingresos</p>
+            <p id="total-ingresos" class="text-lg font-semibold text-green-700 dark:text-green-300">S/ 0.00</p>
+          </div>
+          <div class="flex-1 p-3 bg-red-50 rounded-lg transition hover:scale-105 dark:bg-red-900/40">
+            <p class="text-xs text-red-700 dark:text-red-300">Gastos</p>
+            <p id="total-gastos" class="text-lg font-semibold text-red-700 dark:text-red-300">S/ 0.00</p>
+          </div>
+        </div>
+
+        <!-- Extra Pulso Training · Semáforo de cobertura (el JS cambia su color y su texto) -->
+        <div id="semaforo" class="mt-4 p-3 rounded-lg border-l-4 transition hover:scale-105 bg-gray-100 border-gray-400 text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+          <p class="text-xs font-semibold uppercase tracking-wide">Semáforo</p>
+          <p id="semaforo-texto" class="font-semibold">Sin gastos registrados</p>
+        </div>
+      </div>
+
+      <!-- ========== TARJETA FORMULARIO ========== -->
+      <div class="p-6 bg-white rounded-xl shadow dark:bg-gray-800">
+        <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">Agregar movimiento</h2>
+
+        <form id="form-mov" class="space-y-3">
+          <!-- sr-only: el label existe para el lector de pantalla aunque no se vea (accesibilidad de C01) -->
+          <label for="nombre" class="sr-only">Nombre del movimiento</label>
+          <input id="nombre" type="text" placeholder="Nombre del movimiento" required
+            class="w-full p-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+
+          <!-- P1 · tipo y categoría en la misma fila -->
+          <div class="flex gap-3">
+            <label for="tipo" class="sr-only">Tipo</label>
+            <select id="tipo" class="flex-1 p-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+              <option value="ingreso">Ingreso</option>
+              <option value="gasto">Gasto</option>
+            </select>
+
+            <!-- Logro 3 · Categoría que se muestra como badge en cada movimiento -->
+            <label for="categoria" class="sr-only">Categoría</label>
+            <select id="categoria" class="flex-1 p-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+              <option value="inscripción">Inscripción</option>
+              <option value="docente">Docente</option>
+              <option value="logística">Logística</option>
+              <option value="plataforma">Plataforma</option>
+              <option value="materiales">Materiales</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+
+          <label for="monto" class="sr-only">Monto en soles</label>
+          <input id="monto" type="number" placeholder="Monto en soles" min="0.01" step="0.01" required
+            class="w-full p-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+
+          <!-- P4 · hover: el botón cambia de color; transition lo hace suave -->
+          <button type="submit"
+            class="w-full p-3 bg-blue-950 text-white font-semibold rounded-lg transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            Agregar
+          </button>
+
+          <!-- Mensaje de error: role="alert" hace que el lector de pantalla lo anuncie -->
+          <p id="mensaje" role="alert" class="text-sm text-red-600 dark:text-red-400"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========== LISTA DE MOVIMIENTOS ========== -->
+    <section class="mt-6 p-6 bg-white rounded-xl shadow dark:bg-gray-800">
+      <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">Movimientos</h2>
+      <!-- P5 · vacía: el JS la genera desde presupuesto.movimientos -->
+      <ul id="lista" class="space-y-2"></ul>
+    </section>
+
+  </main>
+
+  <!-- Primero las clases (C07), luego las funciones puras (C06) y al final app.js -->
   <script src="oop-objects.js"></script>
   <script src="functional-utils.js"></script>
   <script src="app.js"></script>

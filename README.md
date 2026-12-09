@@ -6,32 +6,51 @@ Es la primera pieza de lógica del **Semáforo** de Pulso Training, la app web d
 
 Módulo 2 de Code 201 (EnterTechSchool).
 
+🌐 **Sitio publicado:** https://harley-p.github.io/personal-budget/
+
 ## Cómo usarlo
 
-1. Abre `index.html` en el navegador.
-2. Escribe el nombre del curso y luego cada movimiento: nombre, tipo (`ingreso` / `gasto`) y monto en soles.
-3. Responde `no` para terminar y abre la consola (F12 → Console) para ver el reporte.
-
-Para probar sin escribir prompts, cambia `MODO_PRUEBA` a `true` en `app.js`: carga 4 movimientos de ejemplo.
+1. Abre el sitio (o `index.html`): carga 3 movimientos de ejemplo del curso *Train the Trainer*.
+2. En **Agregar movimiento**, escribe el nombre, elige tipo (ingreso / gasto) y categoría, e ingresa el monto en soles.
+3. Al presionar **Agregar**, el movimiento aparece en la lista con su color, y se actualizan al instante el saldo, los ingresos, los gastos y el **Semáforo**.
 
 ## Estructura
 
 ```
 personal-budget/
-├── index.html           ← carga oop-objects.js → functional-utils.js → app.js
-├── oop-objects.js       ← class Movimiento y class Presupuesto
-├── functional-utils.js  ← funciones puras sobre arrays de movimientos + imprimirReporte
-├── app.js               ← crea el Presupuesto, captura con prompt y muestra el reporte
+├── index.html           ← interfaz con Tailwind CSS (Play CDN)
+├── oop-objects.js       ← class Movimiento y class Presupuesto (Lab 07)
+├── functional-utils.js  ← funciones puras (Lab 06-07): formatearSoles, estadoSemaforo...
+├── app.js               ← conecta el formulario con el modelo: evento → estado → render()
 └── README.md
 ```
 
 ## Evolución por laboratorio
 
-| Lab | Paradigma | Modelo de datos |
+| Lab | Paradigma / tema | Resultado |
 |---|---|---|
-| **05** | Imperativo | 2 arrays paralelos `nombres[]` + `valores[]`; el tipo va en el signo (+ ingreso, − gasto) |
-| **06** | Funcional | Los mismos arrays, pero los `for` se reemplazan por `.map`, `.filter`, `.find` y `.reduce` en funciones puras |
-| **07** | POO | Un objeto `Presupuesto` con un array de objetos `Movimiento { nombre, tipo, valor, fecha }`; el tipo es explícito y el valor siempre positivo |
+| **05** | Imperativo | Arrays paralelos `nombres[]` + `valores[]`, `prompt`, `while` y `for`; todo en consola |
+| **06** | Funcional | `.map`, `.filter`, `.find`, `.reduce` y funciones puras en lugar de `for` |
+| **07** | POO | `class Movimiento` + `class Presupuesto`: datos y métodos encapsulados |
+| **08** | Tailwind + DOM | Interfaz visual responsiva; el formulario crea instancias de `Movimiento` y `render()` actualiza la pantalla |
+
+## Lab 08 · Interfaz con Tailwind, construida por capas
+
+| Capa | Grupo de clases | Ejemplos usados |
+|---|---|---|
+| P1 | Layout | `grid`, `md:grid-cols-2`, `flex`, `flex-1`, `justify-between`, `items-center`, `gap-6` |
+| P2 | Caja | `max-w-4xl`, `mx-auto`, `px-4`, `py-8`, `p-6`, `mt-4`, `space-y-3`, `w-full` |
+| P3 | Estética | `text-4xl`, `font-bold`, `bg-white`, `rounded-xl`, `shadow`; verde = ingreso, rojo = gasto |
+| P4 | Modificadores | `hover:bg-blue-800`, `focus:ring-2`, `md:grid-cols-2` (mobile-first), `dark:` |
+| P5 | JavaScript | `submit` → `new Movimiento()` → `presupuesto.agregar()` → `render()` → `reset()` |
+
+**Retos y logros:**
+- **Reto P5:** las cajas de Ingresos y Gastos también se actualizan en cada `render()`.
+- **Logro 1 · Modo oscuro:** prefijo `dark:`; se activa cuando el sistema operativo está en modo oscuro.
+- **Logro 2 · Micro-animación:** `transition hover:scale-105` en las cajas del resumen y el Semáforo.
+- **Logro 3 · Badge de categoría:** inscripción, docente, logística, plataforma, materiales u otro.
+- **Extra Pulso Training · Semáforo:** cambia de color según la cobertura de costos (🟢 ≥ 100 %, 🟡 70–99 %, 🔴 < 70 %).
+- **Accesibilidad:** cada campo tiene su `<label>` (oculto con `sr-only`), anillo de foco visible y mensajes de error con `role="alert"`.
 
 ## class Movimiento
 
@@ -59,25 +78,3 @@ personal-budget/
 | `topGastos(n)` | Los `n` gastos más grandes (reto P3) |
 | `verificarLimites()` | Avisa si los gastos superan el 80 % de los ingresos (logro 1) |
 | `cobertura()` | Ingresos ÷ gastos × 100, la base del Semáforo de Pulso Training |
-
-## Ejemplo de reporte
-
-```
---- Resumen Final · Train the Trainer ---
-  1. Inscripción Minera Andina (ingreso): +S/ 1100.00 · 7/12/2026
-  2. Inscripción Constructora Sur (ingreso): +S/ 1100.00 · 7/12/2026
-  3. Honorario docente (gasto): -S/ 1500.00 · 7/12/2026
-  4. Plataforma virtual (gasto): -S/ 300.00 · 7/12/2026
-Total movimientos: 4
-Total ingresos: S/ 2200.00
-Total gastos: S/ 1800.00
-Saldo: S/ 400.00
-resumen(): {cantidad: 4, ingresos: 2200, gastos: 1800, saldo: 400}
-Top 2 gastos: Honorario docente: -S/ 1500.00 · Plataforma virtual: -S/ 300.00
-⚠️ Los gastos son el 81.8 % de los ingresos (límite: 80 %).
-Cobertura de costos: 122.2 % → 🟢 VERDE: el curso cubre sus costos
---- Prueba del Checkpoint 3 (datos del lab) ---
-{cantidad: 3, ingresos: 3500, gastos: 45.5, saldo: 3454.5}
-3500
-Freelance (ingreso): +S/ 500.00 · 7/12/2026
-```
